@@ -79,10 +79,7 @@ jobs:
               filters.append(
                   f"[{index}:v]scale={width}:{height}:force_original_aspect_ratio=increase,"
                   f"crop={width}:{height},"
-                  f"zoompan=z='min(zoom+0.00022,1.08)':"
-                  f"x='iw/2-(iw/zoom/2)':y='ih/2-(ih/zoom/2)':"
-                  f"d=1:s={width}x{height}:fps={fps},"
-                  f"setsar=1,settb=AVTB,setpts=PTS-STARTPTS,format=yuv420p[v{index}]"
+                  f"setsar=1,settb=AVTB,setpts=PTS-STARTPTS,fps={fps},format=yuv420p[v{index}]"
               )
 
           current = "v0"
