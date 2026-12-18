@@ -1,20 +1,11 @@
-name: Build fresh music video with bar visualizer
+name: Build Ami Ektu Chupchap introvert music video
 
 on:
   push:
     paths:
       - ".github/workflows/build-music-video.yml"
       - "by_subhadiptantubay_suno_trimmed.mp3"
-      - "01.webp"
-      - "02.webp"
-      - "03.webp"
-      - "04.webp"
-      - "05.webp"
-      - "06.webp"
-      - "07.webp"
-      - "08.webp"
-      - "09.webp"
-      - "10.webp"
+      - "verse-1-pre-chorus-chorus-verse-2-pre-chorus-2-cho*.webp"
   workflow_dispatch:
 
 permissions:
@@ -33,7 +24,7 @@ jobs:
           sudo apt-get update
           sudo apt-get install -y ffmpeg
 
-      - name: Render fresh image-led music video with audio-reactive bar visualizer
+      - name: Render introvert story with audio-reactive bar visualizer
         shell: bash
         run: |
           set -euo pipefail
@@ -45,13 +36,16 @@ jobs:
 
           root = pathlib.Path(".")
           audio = root / "by_subhadiptantubay_suno_trimmed.mp3"
-          images = [root / f"{i:02d}.webp" for i in range(1, 11)]
+          stem = "verse-1-pre-chorus-chorus-verse-2-pre-chorus-2-cho"
+          images = [root / f"{stem}.webp"] + [
+              root / f"{stem} ({i}).webp" for i in range(1, 10)
+          ]
 
           if not audio.is_file():
-              raise SystemExit("Missing fresh source MP3: by_subhadiptantubay_suno_trimmed.mp3")
+              raise SystemExit("Missing the branch's fresh song MP3")
           missing = [str(p) for p in images if not p.is_file()]
           if missing:
-              raise SystemExit("Missing numbered story images: " + ", ".join(missing))
+              raise SystemExit("Missing introvert-story images: " + ", ".join(missing))
 
           probe = subprocess.run(
               ["ffprobe", "-v", "error", "-show_entries", "format=duration",
@@ -59,50 +53,60 @@ jobs:
               check=True, capture_output=True, text=True
           )
           duration = float(probe.stdout.strip())
-          if duration < 60:
-              raise SystemExit(f"Source MP3 is unexpectedly short: {duration:.2f}s")
+          if not 205 <= duration <= 225:
+              raise SystemExit(f"Unexpected source-song duration: {duration:.2f}s")
+
+          # The ten introvert scenes follow the song's narrative / musical arc:
+          # opening social scene, inner thoughts, chorus, unsent message,
+          # private reflection, friendship, bridge, and hopeful ending.
+          target_spans = [10.08, 19.12, 8.60, 23.16, 18.16,
+                          27.84, 20.68, 28.60, 37.92, 20.664]
+          scale = duration / sum(target_spans)
+          target_spans = [x * scale for x in target_spans]
 
           width, height, fps = 1920, 1080, 24
           transition = 1.15
-          segment = (duration + transition * (len(images) - 1)) / len(images)
           inputs = []
-          for image in images:
+          for i, image in enumerate(images):
+              hold = target_spans[i] + (transition if i < len(images) - 1 else 0)
               inputs += ["-loop", "1", "-framerate", str(fps),
-                         "-t", f"{segment:.6f}", "-i", str(image)]
+                         "-t", f"{hold:.6f}", "-i", str(image)]
           inputs += ["-i", str(audio)]
 
           filters = []
-          for index in range(len(images)):
+          for i in range(len(images)):
               filters.append(
-                  f"[{index}:v]scale={width}:{height}:force_original_aspect_ratio=increase,"
+                  f"[{i}:v]scale={width}:{height}:force_original_aspect_ratio=increase,"
                   f"crop={width}:{height},setsar=1,settb=AVTB,setpts=PTS-STARTPTS,"
-                  f"fps={fps},format=yuv420p[v{index}]"
+                  f"fps={fps},format=yuv420p[v{i}]"
               )
 
           current = "v0"
-          for index in range(1, len(images)):
-              next_label = f"xf{index}"
-              offset = index * (segment - transition)
+          elapsed = target_spans[0]
+          for i in range(1, len(images)):
+              next_label = f"xf{i}"
               filters.append(
-                  f"[{current}][v{index}]xfade=transition=fade:"
-                  f"duration={transition:.3f}:offset={offset:.6f}[{next_label}]"
+                  f"[{current}][v{i}]xfade=transition=fade:"
+                  f"duration={transition:.3f}:offset={elapsed:.6f}[{next_label}]"
               )
               current = next_label
+              if i < len(images) - 1:
+                  elapsed += target_spans[i]
 
           fade_out_start = max(0.0, duration - 1.6)
           audio_index = len(images)
 
-          # Convert the scene composite and spectrum to planar RGB before screen blending.
-          # This keeps the black spectrum canvas transparent-looking and avoids a pink colour wash.
+          # RGB working format avoids the magenta/pink colour wash seen in the
+          # previous blend; screen blending removes only the black spectrum canvas.
           filters.append(
               f"[{current}]fade=t=in:st=0:d=1.0,"
               f"fade=t=out:st={fade_out_start:.3f}:d=1.6,format=gbrp[base_rgb]"
           )
           filters.append(f"[{audio_index}:a]asplit=2[audio_main][spectrum_source]")
           filters.append(
-              "[spectrum_source]showfreqs=s=1920x180:mode=bar:ascale=sqrt:"
+              "[spectrum_source]showfreqs=s=1920x190:mode=bar:ascale=sqrt:"
               "fscale=log:win_size=4096:colors=0x62D9FF:rate=24,"
-              "pad=1920:1080:0:900:color=black,format=gbrp[spectrum_rgb]"
+              "pad=1920:1080:0:890:color=black,format=gbrp[spectrum_rgb]"
           )
           filters.append(
               "[base_rgb][spectrum_rgb]blend=all_mode=screen:all_opacity=0.92,"
@@ -113,7 +117,7 @@ jobs:
               f"afade=t=out:st={fade_out_start:.3f}:d=1.6[aout]"
           )
 
-          output = pathlib.Path("dist/surnova-story-music-video.mp4")
+          output = pathlib.Path("dist/ami-ektu-chupchap-introvert-video.mp4")
           command = [
               "ffmpeg", "-y", "-filter_complex_threads", "1", *inputs,
               "-filter_complex", ";".join(filters),
@@ -133,27 +137,30 @@ jobs:
           )
           report = json.loads(out_probe.stdout)
           pathlib.Path("dist/video-info.json").write_text(json.dumps({
-              "title": "SurNova Story Music Video",
+              "title": "আমি একটু চুপচাপ",
               "source_audio": str(audio),
               "source_images_in_story_order": [str(p) for p in images],
+              "image_timing_sections_seconds": target_spans,
               "duration_seconds": duration,
               "resolution": "1920x1080",
               "fps": fps,
-              "visualizer": "audio-reactive horizontal frequency bars overlaid on the full video",
+              "visualizer": "audio-reactive cyan frequency bars overlaid across the bottom of the full video",
               "lyrics_on_screen": False,
-              "text_overlays": False,
-              "transitions": "1.15-second crossfades in numbered story order",
+              "subtitles": False,
+              "title_or_text_overlays": False,
+              "transitions": "1.15-second crossfades timed across the song's musical arc",
               "output": str(output),
               "probe": report
           }, ensure_ascii=False, indent=2))
           print(json.dumps(report, ensure_ascii=False, indent=2))
           PY
 
-      - name: Commit rendered MP4 to repository
+      - name: Remove the incorrect family-story render and commit the correct video
         run: |
           set -euo pipefail
+          rm -f dist/surnova-story-music-video.mp4
           git config user.name "github-actions[bot]"
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
-          git add dist/surnova-story-music-video.mp4 dist/video-info.json
-          git commit -m "Render fresh story music video with bar visualizer" || echo "No output changes"
+          git add -A dist
+          git commit -m "Render correct Ami Ektu Chupchap introvert music video"
           git push
