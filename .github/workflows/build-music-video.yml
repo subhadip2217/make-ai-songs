@@ -110,7 +110,7 @@ jobs:
           )
           filters.append(
               "[spectrum_source]showfreqs=s=1920x165:mode=bar:ascale=log:"
-              "fscale=log:win_size=2048:colors=0x62D9FF:rate=30,"
+              "fscale=log:win_size=2048:colors=0x62D9FF:rate=24,"
               "pad=1920:1080:0:915:color=black,format=yuv420p[spectrum]"
           )
           filters.append(
