@@ -1,0 +1,102 @@
+{
+  "title": "Meghla | মেঘলা",
+  "source_audio": "নূপুরের শব্দ.mp3",
+  "source_images": [
+    "spoken-word-intro-female-whisper-verse-1-pre-choru.webp",
+    "spoken-word-intro-female-whisper-verse-1-pre-choru (1).webp",
+    "spoken-word-intro-female-whisper-verse-1-pre-choru (2).webp",
+    "spoken-word-intro-female-whisper-verse-1-pre-choru (3).webp",
+    "spoken-word-intro-female-whisper-verse-1-pre-choru (4).webp",
+    "spoken-word-intro-female-whisper-verse-1-pre-choru (5).webp",
+    "spoken-word-intro-female-whisper-verse-1-pre-choru (6).webp",
+    "spoken-word-intro-female-whisper-verse-1-pre-choru (7).webp",
+    "spoken-word-intro-female-whisper-verse-1-pre-choru (8).webp",
+    "spoken-word-intro-female-whisper-verse-1-pre-choru (9).webp"
+  ],
+  "image_timeline": [
+    {
+      "image": "spoken-word-intro-female-whisper-verse-1-pre-choru.webp",
+      "start_seconds": 0.0,
+      "end_seconds": 24.863,
+      "transition_seconds": 0
+    },
+    {
+      "image": "spoken-word-intro-female-whisper-verse-1-pre-choru (1).webp",
+      "start_seconds": 23.613,
+      "end_seconds": 48.477,
+      "transition_seconds": 1.25
+    },
+    {
+      "image": "spoken-word-intro-female-whisper-verse-1-pre-choru (2).webp",
+      "start_seconds": 47.227,
+      "end_seconds": 72.09,
+      "transition_seconds": 1.25
+    },
+    {
+      "image": "spoken-word-intro-female-whisper-verse-1-pre-choru (3).webp",
+      "start_seconds": 70.84,
+      "end_seconds": 95.704,
+      "transition_seconds": 1.25
+    },
+    {
+      "image": "spoken-word-intro-female-whisper-verse-1-pre-choru (4).webp",
+      "start_seconds": 94.454,
+      "end_seconds": 119.317,
+      "transition_seconds": 1.25
+    },
+    {
+      "image": "spoken-word-intro-female-whisper-verse-1-pre-choru (5).webp",
+      "start_seconds": 118.067,
+      "end_seconds": 142.93,
+      "transition_seconds": 1.25
+    },
+    {
+      "image": "spoken-word-intro-female-whisper-verse-1-pre-choru (6).webp",
+      "start_seconds": 141.68,
+      "end_seconds": 166.544,
+      "transition_seconds": 1.25
+    },
+    {
+      "image": "spoken-word-intro-female-whisper-verse-1-pre-choru (7).webp",
+      "start_seconds": 165.294,
+      "end_seconds": 190.157,
+      "transition_seconds": 1.25
+    },
+    {
+      "image": "spoken-word-intro-female-whisper-verse-1-pre-choru (8).webp",
+      "start_seconds": 188.907,
+      "end_seconds": 213.771,
+      "transition_seconds": 1.25
+    },
+    {
+      "image": "spoken-word-intro-female-whisper-verse-1-pre-choru (9).webp",
+      "start_seconds": 212.521,
+      "end_seconds": 237.384,
+      "transition_seconds": 1.25
+    }
+  ],
+  "duration_seconds": 237.384,
+  "output": "dist/meghla-music-video.mp4",
+  "visualizer": "FFmpeg showwaves waveform driven by the soundtrack",
+  "on_screen_text": "none added by the editor",
+  "probe": {
+    "programs": [],
+    "stream_groups": [],
+    "streams": [
+      {
+        "codec_name": "h264",
+        "width": 1920,
+        "height": 1080
+      },
+      {
+        "codec_name": "aac",
+        "sample_rate": "48000",
+        "channels": 2
+      }
+    ],
+    "format": {
+      "duration": "237.400000",
+      "size": "98524259"
+    }
+  }
+}
