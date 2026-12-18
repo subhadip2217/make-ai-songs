@@ -1,26 +1,39 @@
 {
-  "title": "SurNova Story Music Video",
+  "title": "আমি একটু চুপচাপ",
   "source_audio": "by_subhadiptantubay_suno_trimmed.mp3",
   "source_images_in_story_order": [
-    "01.webp",
-    "02.webp",
-    "03.webp",
-    "04.webp",
-    "05.webp",
-    "06.webp",
-    "07.webp",
-    "08.webp",
-    "09.webp",
-    "10.webp"
+    "verse-1-pre-chorus-chorus-verse-2-pre-chorus-2-cho.webp",
+    "verse-1-pre-chorus-chorus-verse-2-pre-chorus-2-cho (1).webp",
+    "verse-1-pre-chorus-chorus-verse-2-pre-chorus-2-cho (2).webp",
+    "verse-1-pre-chorus-chorus-verse-2-pre-chorus-2-cho (3).webp",
+    "verse-1-pre-chorus-chorus-verse-2-pre-chorus-2-cho (4).webp",
+    "verse-1-pre-chorus-chorus-verse-2-pre-chorus-2-cho (5).webp",
+    "verse-1-pre-chorus-chorus-verse-2-pre-chorus-2-cho (6).webp",
+    "verse-1-pre-chorus-chorus-verse-2-pre-chorus-2-cho (7).webp",
+    "verse-1-pre-chorus-chorus-verse-2-pre-chorus-2-cho (8).webp",
+    "verse-1-pre-chorus-chorus-verse-2-pre-chorus-2-cho (9).webp"
+  ],
+  "image_timing_sections_seconds": [
+    10.08,
+    19.12,
+    8.6,
+    23.16,
+    18.16,
+    27.84,
+    20.68,
+    28.6,
+    37.92,
+    20.664
   ],
   "duration_seconds": 214.824,
   "resolution": "1920x1080",
   "fps": 24,
-  "visualizer": "audio-reactive horizontal frequency bars overlaid on the full video",
+  "visualizer": "audio-reactive cyan frequency bars overlaid across the bottom of the full video",
   "lyrics_on_screen": false,
-  "text_overlays": false,
-  "transitions": "1.15-second crossfades in numbered story order",
-  "output": "dist/surnova-story-music-video.mp4",
+  "subtitles": false,
+  "title_or_text_overlays": false,
+  "transitions": "1.15-second crossfades timed across the song's musical arc",
+  "output": "dist/ami-ektu-chupchap-introvert-video.mp4",
   "probe": {
     "programs": [],
     "stream_groups": [],
@@ -36,7 +49,7 @@
     ],
     "format": {
       "duration": "214.833333",
-      "size": "53740358"
+      "size": "54554709"
     }
   }
 }
