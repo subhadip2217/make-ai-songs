@@ -49,7 +49,8 @@ inputs += ["-i", str(audio)]
 
 filters = []
 for i in range(len(images)):
-    zoom = "min(zoom+0.00018,1.065)" if i % 2 == 0 else "if(lte(zoom,1.0),1.065,max(1.0,zoom-0.00018))"
+    # Smoothly alternate a gentle push-in and pull-out without zoom resets.
+    zoom = "min(1+on*0.00018,1.065)" if i % 2 == 0 else "max(1.0,1.065-on*0.00018)"
     filters.append(
         f"[{i}:v]scale={WIDTH}:{HEIGHT}:force_original_aspect_ratio=increase,"
         f"crop={WIDTH}:{HEIGHT},"
