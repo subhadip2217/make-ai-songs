@@ -117,9 +117,9 @@ command = [
     "ffmpeg", "-y", "-filter_complex_threads", "1", *inputs,
     "-filter_complex", ";".join(filters),
     "-map", "[vout]", "-map", "[aout]", "-t", f"{duration:.3f}",
-    "-c:v", "libx264", "-preset", "medium", "-crf", "20",
+    "-c:v", "libx264", "-preset", "slow", "-crf", "25",
     "-profile:v", "high", "-level", "4.1", "-pix_fmt", "yuv420p",
-    "-r", str(FPS), "-c:a", "aac", "-b:a", "192k",
+    "-r", str(FPS), "-c:a", "aac", "-b:a", "160k",
     "-movflags", "+faststart", str(output)
 ]
 print("Audio source:", audio)
@@ -128,6 +128,9 @@ print("Lyric-timed story order:", [p.name for p in images])
 subprocess.run(command, check=True)
 
 report = probe_json(output)
+output_bytes = int(report["format"]["size"])
+if output_bytes >= 95_000_000:
+    raise SystemExit(f"Rendered MP4 is too large for the repository handoff: {output_bytes} bytes; increase CRF and rebuild.")
 timeline = []
 cursor = 0.0
 for (name, scene, _start, _end), visible in zip(scenes, visible_durations):
