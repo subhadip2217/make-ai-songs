@@ -43,7 +43,7 @@ jobs:
           audio = root / "by_subhadiptantubay_suno_trimmed.mp3"
           subtitles = root / "lyrics.srt"
           title_subtitles = root / "title.srt"
-          title_subtitles.write_text("1\\n00:00:00,000 --> 00:00:06,000\\nআমি একটু চুপচাপ\\n", encoding="utf-8")
+          title_subtitles.write_text("1\n00:00:00,000 --> 00:00:06,000\nআমি একটু চুপচাপ\n", encoding="utf-8")
           if not audio.is_file():
               raise SystemExit("Missing by_subhadiptantubay_suno_trimmed.mp3")
           if not subtitles.is_file():
