@@ -1,9 +1,12 @@
-name: Build emotional music video
+name: Build lyric-synced Bengali music video
 
 on:
   push:
     paths:
       - ".github/workflows/build-music-video.yml"
+      - "lyrics.srt"
+      - "by_subhadiptantubay_suno_trimmed.mp3"
+      - "verse-1-pre-chorus-chorus-verse-2-pre-chorus-2-cho*.webp"
   workflow_dispatch:
 
 permissions:
@@ -17,12 +20,13 @@ jobs:
       - name: Check out repository
         uses: actions/checkout@v4
 
-      - name: Install FFmpeg and fonts
+      - name: Install FFmpeg and Bengali fonts
         run: |
           sudo apt-get update
-          sudo apt-get install -y ffmpeg fonts-dejavu-core
+          sudo apt-get install -y ffmpeg fonts-noto-core
+          fc-match "Noto Sans Bengali"
 
-      - name: Render music video from repository images and MP3
+      - name: Render lyric-synced music video with audio spectrum
         shell: bash
         run: |
           set -euo pipefail
@@ -30,16 +34,28 @@ jobs:
           python3 - <<'PY'
           import json
           import pathlib
+          import re
           import subprocess
 
           root = pathlib.Path(".")
-          audio = root / "ss (1).mp3"
-          images = [root / f"{i:02d}.webp" for i in range(1, 11)]
+          audio = root / "by_subhadiptantubay_suno_trimmed.mp3"
+          subtitles = root / "lyrics.srt"
           if not audio.is_file():
-              raise SystemExit("Missing ss (1).mp3")
+              raise SystemExit("Missing by_subhadiptantubay_suno_trimmed.mp3")
+          if not subtitles.is_file():
+              raise SystemExit("Missing lyrics.srt")
+
+          image_pattern = "verse-1-pre-chorus-chorus-verse-2-pre-chorus-2-cho*.webp"
+          images = list(root.glob(image_pattern))
+          def image_order(path):
+              match = re.search(r"\((\d+)\)", path.stem)
+              return int(match.group(1)) if match else 0
+          images.sort(key=image_order)
+          if len(images) != 10:
+              raise SystemExit(f"Expected 10 lyric-scene images, found {len(images)}")
           missing = [str(p) for p in images if not p.is_file()]
           if missing:
-              raise SystemExit("Missing image files: " + ", ".join(missing))
+              raise SystemExit("Missing images: " + ", ".join(missing))
 
           probe = subprocess.run(
               ["ffprobe", "-v", "error", "-show_entries", "format=duration",
@@ -47,11 +63,11 @@ jobs:
               check=True, capture_output=True, text=True
           )
           duration = float(probe.stdout.strip())
-          if duration <= 20:
-              raise SystemExit(f"Audio duration is unexpectedly short: {duration:.2f}s")
+          if not 205 <= duration <= 225:
+              raise SystemExit(f"Audio length {duration:.2f}s does not match the timed lyric file")
 
           width, height, fps = 1920, 1080, 30
-          transition = 1.0
+          transition = 0.9
           segment = (duration + transition * (len(images) - 1)) / len(images)
           inputs = []
           for image in images:
@@ -63,7 +79,7 @@ jobs:
               filters.append(
                   f"[{index}:v]scale={width}:{height}:force_original_aspect_ratio=increase,"
                   f"crop={width}:{height},"
-                  f"zoompan=z='min(zoom+0.00025,1.075)':"
+                  f"zoompan=z='min(zoom+0.00022,1.08)':"
                   f"x='iw/2-(iw/zoom/2)':y='ih/2-(ih/zoom/2)':"
                   f"d=1:s={width}x{height}:fps={fps},"
                   f"setsar=1,settb=AVTB,setpts=PTS-STARTPTS,format=yuv420p[v{index}]"
@@ -79,35 +95,58 @@ jobs:
               )
               current = next_label
 
-          fade_out_start = max(0.0, duration - 1.5)
+          fade_out_start = max(0.0, duration - 1.6)
           subscribe_start = max(0.0, duration - 6.0)
-          font = "/usr/share/fonts/truetype/dejavu/DejaVuSans.ttf"
-          filters.append(
-              f"[{current}]fade=t=in:st=0:d=1.2,"
-              f"fade=t=out:st={fade_out_start:.3f}:d=1.5,"
-              f"drawtext=fontfile='{font}':text='LIKE  •  SHARE  •  SUBSCRIBE':"
-              f"fontcolor=white:fontsize=40:borderw=2:bordercolor=black@0.6:"
-              f"box=1:boxcolor=black@0.38:boxborderw=18:"
-              f"x=(w-text_w)/2:y=h-120:enable='gte(t,{subscribe_start:.3f})',"
-              f"format=yuv420p[vout]"
-          )
+          font = "/usr/share/fonts/truetype/noto/NotoSansBengali-Regular.ttf"
+          fonts_dir = "/usr/share/fonts/truetype/noto"
           audio_index = len(images)
+
           filters.append(
-              f"[{audio_index}:a]aresample=48000,"
-              f"afade=t=in:st=0:d=1.2,"
-              f"afade=t=out:st={fade_out_start:.3f}:d=1.5[aout]"
+              f"[{current}]fade=t=in:st=0:d=1.0,"
+              f"fade=t=out:st={fade_out_start:.3f}:d=1.6[base]"
+          )
+          filters.append(
+              f"[{audio_index}:a]asplit=2[audio_main][spectrum_source]"
+          )
+          filters.append(
+              "[spectrum_source]showfreqs=s=1920x165:mode=bar:ascale=log:"
+              "fscale=log:win_size=2048:colors=0x62D9FF:rate=30,"
+              "pad=1920:1080:0:915:color=black,format=yuv420p[spectrum]"
+          )
+          filters.append(
+              "[base][spectrum]blend=all_mode=screen:all_opacity=0.82,"
+              f"subtitles=filename='lyrics.srt':fontsdir='{fonts_dir}':"
+              "force_style='FontName=Noto Sans Bengali,FontSize=27,"
+              "PrimaryColour=&H00FFFFFF,OutlineColour=&H99000000,"
+              "BorderStyle=3,BackColour=&H58000000,Outline=1,Shadow=0,"
+              "Alignment=2,MarginV=235',"
+              f"drawtext=fontfile='{font}':text='আমি একটু চুপচাপ':"
+              "fontcolor=white:fontsize=62:borderw=3:bordercolor=black@0.70:"
+              "shadowx=2:shadowy=2:x=(w-text_w)/2:y=96:"
+              "enable='between(t,0,6)',"
+              f"drawtext=fontfile='{font}':"
+              "text='SurNova  •  LIKE  •  SHARE  •  SUBSCRIBE':"
+              "fontcolor=white:fontsize=34:borderw=2:bordercolor=black@0.75:"
+              "box=1:boxcolor=black@0.42:boxborderw=14:"
+              f"x=(w-text_w)/2:y=h-295:enable='gte(t,{subscribe_start:.3f})',"
+              "format=yuv420p[vout]"
+          )
+          filters.append(
+              f"[audio_main]aresample=48000,afade=t=in:st=0:d=1.0,"
+              f"afade=t=out:st={fade_out_start:.3f}:d=1.6[aout]"
           )
 
-          output = pathlib.Path("dist/mothers-love-music-video.mp4")
+          output = pathlib.Path("dist/ami-ektu-chupchap-music-video.mp4")
           command = [
               "ffmpeg", "-y", *inputs, "-filter_complex", ";".join(filters),
               "-map", "[vout]", "-map", "[aout]", "-t", f"{duration:.3f}",
-              "-c:v", "libx264", "-preset", "medium", "-crf", "22",
+              "-c:v", "libx264", "-preset", "medium", "-crf", "21",
               "-profile:v", "high", "-level", "4.1", "-pix_fmt", "yuv420p",
               "-r", str(fps), "-c:a", "aac", "-b:a", "192k",
               "-movflags", "+faststart", str(output)
           ]
           subprocess.run(command, check=True)
+
           out_probe = subprocess.run(
               ["ffprobe", "-v", "error", "-show_entries",
                "format=duration,size:stream=codec_name,width,height",
@@ -116,13 +155,19 @@ jobs:
           )
           report = json.loads(out_probe.stdout)
           pathlib.Path("dist/video-info.json").write_text(json.dumps({
+              "title": "আমি একটু চুপচাপ",
               "source_audio": str(audio),
               "source_images": [str(p) for p in images],
+              "subtitle_file": str(subtitles),
               "duration_seconds": duration,
+              "resolution": "1920x1080",
+              "fps": fps,
+              "visualizer": "audio-reactive frequency spectrum bars",
+              "lyric_captions": "Bengali word-aligned subtitles",
               "output": str(output),
               "probe": report
-          }, indent=2))
-          print(json.dumps(report, indent=2))
+          }, ensure_ascii=False, indent=2))
+          print(json.dumps(report, ensure_ascii=False, indent=2))
           PY
 
       - name: Commit rendered MP4 to repository
@@ -130,6 +175,6 @@ jobs:
           set -euo pipefail
           git config user.name "github-actions[bot]"
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
-          git add dist/mothers-love-music-video.mp4 dist/video-info.json
-          git commit -m "Build emotional music video from repository assets" || echo "No output changes"
+          git add dist/ami-ektu-chupchap-music-video.mp4 dist/video-info.json
+          git commit -m "Build lyric-synced Ami Ektu Chupchap music video" || echo "No output changes"
           git push
