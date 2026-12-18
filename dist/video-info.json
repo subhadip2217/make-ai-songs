@@ -1,19 +1,84 @@
 {
-  "source_audio": "ss (1).mp3",
+  "source_audio": "যে আলোটা জ্বলে থাকে.mp3",
   "source_images": [
     "01.webp",
     "02.webp",
     "03.webp",
-    "04.webp",
     "05.webp",
+    "04.webp",
+    "09.webp",
+    "10.webp",
     "06.webp",
     "07.webp",
-    "08.webp",
-    "09.webp",
-    "10.webp"
+    "08.webp"
   ],
-  "duration_seconds": 310.14,
-  "output": "dist/mothers-love-music-video.mp4",
+  "lyric_reference_duration": 239.96,
+  "image_timeline": [
+    {
+      "image": "01.webp",
+      "scene": "The old home and its light during the spoken story",
+      "start_seconds": 0.0,
+      "end_seconds": 39.178
+    },
+    {
+      "image": "02.webp",
+      "scene": "The son leaves home; the farewell at the doorway",
+      "start_seconds": 39.178,
+      "end_seconds": 64.292
+    },
+    {
+      "image": "03.webp",
+      "scene": "The train journey and the promise to return",
+      "start_seconds": 64.292,
+      "end_seconds": 75.343
+    },
+    {
+      "image": "05.webp",
+      "scene": "The mother waiting at home during the first chorus",
+      "start_seconds": 75.343,
+      "end_seconds": 101.461
+    },
+    {
+      "image": "04.webp",
+      "scene": "The crowded city and the call from home",
+      "start_seconds": 101.461,
+      "end_seconds": 132.603
+    },
+    {
+      "image": "09.webp",
+      "scene": "The parents growing older while he stays away",
+      "start_seconds": 132.603,
+      "end_seconds": 150.685
+    },
+    {
+      "image": "10.webp",
+      "scene": "He looks back toward home through the rain",
+      "start_seconds": 150.685,
+      "end_seconds": 170.776
+    },
+    {
+      "image": "06.webp",
+      "scene": "He returns along the familiar road",
+      "start_seconds": 170.776,
+      "end_seconds": 180.822
+    },
+    {
+      "image": "07.webp",
+      "scene": "The emotional reunion at the doorway",
+      "start_seconds": 180.822,
+      "end_seconds": 192.877
+    },
+    {
+      "image": "08.webp",
+      "scene": "His mother serves him a meal; the story comes home",
+      "start_seconds": 192.877,
+      "end_seconds": 241.056
+    }
+  ],
+  "visualizer": "FFmpeg showwaves, driven by the soundtrack",
+  "on_screen_text": "none",
+  "duration_seconds": 241.056,
+  "output": "dist/je-alota-jole-thake-music-video.mp4",
   "probe": {
     "programs": [],
     "stream_groups": [],
@@ -24,12 +89,14 @@
         "height": 1080
       },
       {
-        "codec_name": "aac"
+        "codec_name": "aac",
+        "sample_rate": "96000",
+        "channels": 2
       }
     ],
     "format": {
-      "duration": "310.140000",
-      "size": "40078377"
+      "duration": "241.056000",
+      "size": "81529731"
     }
   }
 }
