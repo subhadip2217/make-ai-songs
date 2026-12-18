@@ -29,6 +29,7 @@ jobs:
           sudo apt-get update
           sudo apt-get install -y ffmpeg
 
+      # The Python builder enforces a repository-safe MP4 size below 95 MB.
       - name: Render the named soundtrack with lyric-timed story images
         run: |
           set -euo pipefail
