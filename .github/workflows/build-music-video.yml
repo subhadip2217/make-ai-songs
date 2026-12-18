@@ -1,12 +1,20 @@
-name: Build lyric-synced Bengali music video
+name: Build fresh music video with bar visualizer
 
 on:
   push:
     paths:
       - ".github/workflows/build-music-video.yml"
-      - "lyrics.srt"
       - "by_subhadiptantubay_suno_trimmed.mp3"
-      - "verse-1-pre-chorus-chorus-verse-2-pre-chorus-2-cho*.webp"
+      - "01.webp"
+      - "02.webp"
+      - "03.webp"
+      - "04.webp"
+      - "05.webp"
+      - "06.webp"
+      - "07.webp"
+      - "08.webp"
+      - "09.webp"
+      - "10.webp"
   workflow_dispatch:
 
 permissions:
@@ -20,15 +28,12 @@ jobs:
       - name: Check out repository
         uses: actions/checkout@v4
 
-      - name: Install FFmpeg and Bengali fonts
+      - name: Install FFmpeg
         run: |
           sudo apt-get update
-          sudo apt-get install -y ffmpeg fonts-noto-core fonts-noto-extra libharfbuzz0b libfribidi0 fontconfig
-          fc-cache -f
-          fc-match "Noto Sans Bengali"
-          ffmpeg -buildconf 2>&1 | grep -q -- "--enable-libass"
+          sudo apt-get install -y ffmpeg
 
-      - name: Render lyric-synced music video with audio spectrum
+      - name: Render fresh image-led music video with audio-reactive bar visualizer
         shell: bash
         run: |
           set -euo pipefail
@@ -36,30 +41,17 @@ jobs:
           python3 - <<'PY'
           import json
           import pathlib
-          import re
           import subprocess
 
           root = pathlib.Path(".")
           audio = root / "by_subhadiptantubay_suno_trimmed.mp3"
-          subtitles = root / "lyrics.srt"
-          title_subtitles = root / "title.srt"
-          title_subtitles.write_text("1\n00:00:00,000 --> 00:00:06,000\nআমি একটু চুপচাপ\n", encoding="utf-8")
-          if not audio.is_file():
-              raise SystemExit("Missing by_subhadiptantubay_suno_trimmed.mp3")
-          if not subtitles.is_file():
-              raise SystemExit("Missing lyrics.srt")
+          images = [root / f"{i:02d}.webp" for i in range(1, 11)]
 
-          image_pattern = "verse-1-pre-chorus-chorus-verse-2-pre-chorus-2-cho*.webp"
-          images = list(root.glob(image_pattern))
-          def image_order(path):
-              match = re.search(r"\((\d+)\)", path.stem)
-              return int(match.group(1)) if match else 0
-          images.sort(key=image_order)
-          if len(images) != 10:
-              raise SystemExit(f"Expected 10 lyric-scene images, found {len(images)}")
+          if not audio.is_file():
+              raise SystemExit("Missing fresh source MP3: by_subhadiptantubay_suno_trimmed.mp3")
           missing = [str(p) for p in images if not p.is_file()]
           if missing:
-              raise SystemExit("Missing images: " + ", ".join(missing))
+              raise SystemExit("Missing numbered story images: " + ", ".join(missing))
 
           probe = subprocess.run(
               ["ffprobe", "-v", "error", "-show_entries", "format=duration",
@@ -67,23 +59,24 @@ jobs:
               check=True, capture_output=True, text=True
           )
           duration = float(probe.stdout.strip())
-          if not 205 <= duration <= 225:
-              raise SystemExit(f"Audio length {duration:.2f}s does not match the timed lyric file")
+          if duration < 60:
+              raise SystemExit(f"Source MP3 is unexpectedly short: {duration:.2f}s")
 
           width, height, fps = 1920, 1080, 24
-          transition = 0.9
+          transition = 1.15
           segment = (duration + transition * (len(images) - 1)) / len(images)
           inputs = []
           for image in images:
-              inputs += ["-loop", "1", "-framerate", str(fps), "-t", f"{segment:.6f}", "-i", str(image)]
+              inputs += ["-loop", "1", "-framerate", str(fps),
+                         "-t", f"{segment:.6f}", "-i", str(image)]
           inputs += ["-i", str(audio)]
 
           filters = []
           for index in range(len(images)):
               filters.append(
                   f"[{index}:v]scale={width}:{height}:force_original_aspect_ratio=increase,"
-                  f"crop={width}:{height},"
-                  f"setsar=1,settb=AVTB,setpts=PTS-STARTPTS,fps={fps},format=yuv420p[v{index}]"
+                  f"crop={width}:{height},setsar=1,settb=AVTB,setpts=PTS-STARTPTS,"
+                  f"fps={fps},format=yuv420p[v{index}]"
               )
 
           current = "v0"
@@ -97,40 +90,22 @@ jobs:
               current = next_label
 
           fade_out_start = max(0.0, duration - 1.6)
-          subscribe_start = max(0.0, duration - 6.0)
-          font = "/usr/share/fonts/truetype/noto/NotoSansBengali-Regular.ttf"
-          fonts_dir = "/usr/share/fonts/truetype/noto"
           audio_index = len(images)
 
+          # Convert the scene composite and spectrum to planar RGB before screen blending.
+          # This keeps the black spectrum canvas transparent-looking and avoids a pink colour wash.
           filters.append(
               f"[{current}]fade=t=in:st=0:d=1.0,"
               f"fade=t=out:st={fade_out_start:.3f}:d=1.6,format=gbrp[base_rgb]"
           )
+          filters.append(f"[{audio_index}:a]asplit=2[audio_main][spectrum_source]")
           filters.append(
-              f"[{audio_index}:a]asplit=2[audio_main][spectrum_source]"
+              "[spectrum_source]showfreqs=s=1920x180:mode=bar:ascale=sqrt:"
+              "fscale=log:win_size=4096:colors=0x62D9FF:rate=24,"
+              "pad=1920:1080:0:900:color=black,format=gbrp[spectrum_rgb]"
           )
           filters.append(
-              "[spectrum_source]showfreqs=s=1920x165:mode=bar:ascale=log:"
-              "fscale=log:win_size=2048:colors=0x62D9FF:rate=24,"
-              "pad=1920:1080:0:915:color=black,format=gbrp[spectrum_rgb]"
-          )
-          filters.append(
-              "[base_rgb][spectrum_rgb]blend=all_mode=screen:all_opacity=0.82,"
-              f"subtitles=filename='lyrics.srt':fontsdir='{fonts_dir}':"
-              "force_style='FontName=Noto Sans Bengali,FontSize=34,Bold=1,"
-              "PrimaryColour=&H00FFFFFF,OutlineColour=&HAA000000,"
-              "BorderStyle=3,BackColour=&H88000000,Outline=1.5,Shadow=0,"
-              "Alignment=2,MarginV=235,WrapStyle=2',"
-              "subtitles=filename='title.srt':fontsdir='/usr/share/fonts/truetype/noto':"
-              "force_style='FontName=Noto Sans Bengali,FontSize=52,Bold=1,"
-              "PrimaryColour=&H00FFFFFF,OutlineColour=&HAA000000,"
-              "BorderStyle=3,BackColour=&H88000000,Outline=2,Shadow=0,"
-              "Alignment=8,MarginV=82,WrapStyle=2',"
-              f"drawtext=fontfile='{font}':"
-              "text='SurNova  •  LIKE  •  SHARE  •  SUBSCRIBE':"
-              "fontcolor=white:fontsize=34:borderw=2:bordercolor=black@0.75:"
-              "box=1:boxcolor=black@0.42:boxborderw=14:"
-              f"x=(w-text_w)/2:y=h-295:enable='gte(t,{subscribe_start:.3f})',"
+              "[base_rgb][spectrum_rgb]blend=all_mode=screen:all_opacity=0.92,"
               "format=yuv420p[vout]"
           )
           filters.append(
@@ -138,11 +113,12 @@ jobs:
               f"afade=t=out:st={fade_out_start:.3f}:d=1.6[aout]"
           )
 
-          output = pathlib.Path("dist/ami-ektu-chupchap-music-video.mp4")
+          output = pathlib.Path("dist/surnova-story-music-video.mp4")
           command = [
-              "ffmpeg", "-y", *inputs, "-filter_complex", ";".join(filters),
+              "ffmpeg", "-y", "-filter_complex_threads", "1", *inputs,
+              "-filter_complex", ";".join(filters),
               "-map", "[vout]", "-map", "[aout]", "-t", f"{duration:.3f}",
-              "-c:v", "libx264", "-preset", "veryfast", "-crf", "22",
+              "-c:v", "libx264", "-preset", "veryfast", "-crf", "19",
               "-profile:v", "high", "-level", "4.1", "-pix_fmt", "yuv420p",
               "-r", str(fps), "-c:a", "aac", "-b:a", "192k",
               "-movflags", "+faststart", str(output)
@@ -157,15 +133,16 @@ jobs:
           )
           report = json.loads(out_probe.stdout)
           pathlib.Path("dist/video-info.json").write_text(json.dumps({
-              "title": "আমি একটু চুপচাপ",
+              "title": "SurNova Story Music Video",
               "source_audio": str(audio),
-              "source_images": [str(p) for p in images],
-              "subtitle_file": str(subtitles),
+              "source_images_in_story_order": [str(p) for p in images],
               "duration_seconds": duration,
               "resolution": "1920x1080",
               "fps": fps,
-              "visualizer": "audio-reactive frequency spectrum bars",
-              "lyric_captions": "Bengali word-aligned subtitles",
+              "visualizer": "audio-reactive horizontal frequency bars overlaid on the full video",
+              "lyrics_on_screen": False,
+              "text_overlays": False,
+              "transitions": "1.15-second crossfades in numbered story order",
               "output": str(output),
               "probe": report
           }, ensure_ascii=False, indent=2))
@@ -177,6 +154,6 @@ jobs:
           set -euo pipefail
           git config user.name "github-actions[bot]"
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
-          git add dist/ami-ektu-chupchap-music-video.mp4 dist/video-info.json
-          git commit -m "Build lyric-synced Ami Ektu Chupchap music video" || echo "No output changes"
+          git add dist/surnova-story-music-video.mp4 dist/video-info.json
+          git commit -m "Render fresh story music video with bar visualizer" || echo "No output changes"
           git push
