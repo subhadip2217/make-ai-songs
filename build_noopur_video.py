@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Render the Bengali ghost-story music video for Noopurer Shobdo."""
+"""Render Meghla, a Bengali ghost-story music video, from the branch assets."""
 
 import json
 import pathlib
@@ -8,10 +8,10 @@ import subprocess
 ROOT = pathlib.Path(__file__).resolve().parent
 AUDIO = ROOT / "নূপুরের শব্দ.mp3"
 
-# Ordered to follow the song: abandoned house -> footprints -> mirror
-# apparition -> river ghost -> storm memory -> reconciliation -> dawn reveal.
-# The alternate image (6) contains Bengali title lettering, so it is
-# intentionally excluded to keep the video free of Bengali text overlays.
+# All ten supplied story images are used in narrative order:
+# return to abandoned house, footprints, mirror apparition, shadow,
+# spirit by the water, storm flashback, Meghla's grief, reconciliation,
+# lamps at the river, and the anklets at dawn.
 IMAGES = [
     "spoken-word-intro-female-whisper-verse-1-pre-choru.webp",
     "spoken-word-intro-female-whisper-verse-1-pre-choru (1).webp",
@@ -19,6 +19,7 @@ IMAGES = [
     "spoken-word-intro-female-whisper-verse-1-pre-choru (3).webp",
     "spoken-word-intro-female-whisper-verse-1-pre-choru (4).webp",
     "spoken-word-intro-female-whisper-verse-1-pre-choru (5).webp",
+    "spoken-word-intro-female-whisper-verse-1-pre-choru (6).webp",
     "spoken-word-intro-female-whisper-verse-1-pre-choru (7).webp",
     "spoken-word-intro-female-whisper-verse-1-pre-choru (8).webp",
     "spoken-word-intro-female-whisper-verse-1-pre-choru (9).webp",
@@ -44,7 +45,7 @@ def main() -> None:
         raise SystemExit(f"Missing soundtrack: {AUDIO.name}")
 
     images = [ROOT / name for name in IMAGES]
-    missing = [str(path.name) for path in images if not path.is_file()]
+    missing = [path.name for path in images if not path.is_file()]
     if missing:
         raise SystemExit("Missing story images: " + ", ".join(missing))
 
@@ -75,15 +76,24 @@ def main() -> None:
         )
 
     current = "v0"
-    for index in range(1, len(images)):
-        next_label = f"xf{index}"
-        offset = index * (segment - TRANSITION)
-        filters.append(
-            f"[{current}][v{index}]"
-            f"xfade=transition=fade:duration={TRANSITION:.3f}:"
-            f"offset={offset:.6f}[{next_label}]"
-        )
-        current = next_label
+    timeline = []
+    for index, name in enumerate(IMAGES):
+        start = index * (segment - TRANSITION)
+        timeline.append({
+            "image": name,
+            "start_seconds": round(start, 3),
+            "end_seconds": round(min(duration, start + segment), 3),
+            "transition_seconds": TRANSITION if index else 0,
+        })
+        if index:
+            next_label = f"xf{index}"
+            offset = index * (segment - TRANSITION)
+            filters.append(
+                f"[{current}][v{index}]"
+                f"xfade=transition=fade:duration={TRANSITION:.3f}:"
+                f"offset={offset:.6f}[{next_label}]"
+            )
+            current = next_label
 
     fade_out_start = max(0.0, duration - 1.5)
     filters.append(
@@ -111,7 +121,7 @@ def main() -> None:
 
     output_dir = ROOT / "dist"
     output_dir.mkdir(exist_ok=True)
-    output = output_dir / "noopurer-shobdo-music-video.mp4"
+    output = output_dir / "meghla-music-video.mp4"
 
     command += [
         "-filter_complex", ";".join(filters),
@@ -132,29 +142,18 @@ def main() -> None:
         ],
         check=True, capture_output=True, text=True,
     )
-    timeline = []
-    for index, name in enumerate(IMAGES):
-        start = index * (segment - TRANSITION)
-        end = min(duration, start + segment)
-        timeline.append({
-            "image": name,
-            "start_seconds": round(start, 3),
-            "end_seconds": round(end, 3),
-            "transition_seconds": TRANSITION if index else 0,
-        })
-
     report = {
-        "title": "নূপুরের শব্দ | Noopurer Shobdo",
+        "title": "Meghla | মেঘলা",
         "source_audio": AUDIO.name,
         "source_images": IMAGES,
         "image_timeline": timeline,
         "duration_seconds": round(duration, 3),
         "output": str(output.relative_to(ROOT)),
         "visualizer": "FFmpeg showwaves waveform driven by the soundtrack",
-        "on_screen_text": "none",
+        "on_screen_text": "none added by the editor",
         "probe": json.loads(probe.stdout),
     }
-    (output_dir / "noopurer-shobdo-video-info.json").write_text(
+    (output_dir / "meghla-video-info.json").write_text(
         json.dumps(report, ensure_ascii=False, indent=2),
         encoding="utf-8",
     )
