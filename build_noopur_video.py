@@ -127,7 +127,7 @@ def main() -> None:
         "-filter_complex", ";".join(filters),
         "-map", "[vout]", "-map", "[aout]",
         "-t", f"{duration:.3f}",
-        "-c:v", "libx264", "-preset", "medium", "-crf", "20",
+        "-c:v", "libx264", "-preset", "medium", "-crf", "22",
         "-profile:v", "high", "-level", "4.1", "-pix_fmt", "yuv420p",
         "-r", str(FPS), "-c:a", "aac", "-b:a", "192k",
         "-movflags", "+faststart", str(output),
