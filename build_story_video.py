@@ -56,7 +56,7 @@ for i in range(len(images)):
         f"crop={WIDTH}:{HEIGHT},"
         f"zoompan=z='{zoom}':x='iw/2-(iw/zoom/2)':y='ih/2-(ih/zoom/2)':"
         f"d=1:s={WIDTH}x{HEIGHT}:fps={FPS},"
-        f"setsar=1,settb=AVTB,setpts=PTS-STARTPTS,format=yuv420p[v{i}]"
+        f"setsar=1,format=yuv420p[v{i}]"
     )
 
 current = "v0"
