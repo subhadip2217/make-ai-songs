@@ -1,5 +1,5 @@
 {
-  "source_audio": "ss (1).mp3",
+  "source_audio": "একটা গল্প ছিল.mp3",
   "source_images": [
     "01.webp",
     "02.webp",
@@ -12,8 +12,62 @@
     "09.webp",
     "10.webp"
   ],
-  "duration_seconds": 310.14,
-  "output": "dist/mothers-love-music-video.mp4",
+  "image_timeline": [
+    {
+      "image": "01.webp",
+      "start": 0.0,
+      "end": 30.12
+    },
+    {
+      "image": "02.webp",
+      "start": 30.12,
+      "end": 53.29
+    },
+    {
+      "image": "03.webp",
+      "start": 53.29,
+      "end": 76.46
+    },
+    {
+      "image": "04.webp",
+      "start": 76.46,
+      "end": 97.312
+    },
+    {
+      "image": "05.webp",
+      "start": 97.312,
+      "end": 125.116
+    },
+    {
+      "image": "06.webp",
+      "start": 125.116,
+      "end": 148.285
+    },
+    {
+      "image": "07.webp",
+      "start": 148.285,
+      "end": 169.138
+    },
+    {
+      "image": "08.webp",
+      "start": 169.138,
+      "end": 194.625
+    },
+    {
+      "image": "09.webp",
+      "start": 194.625,
+      "end": 213.16
+    },
+    {
+      "image": "10.webp",
+      "start": 213.16,
+      "end": 231.696
+    }
+  ],
+  "visualizer": "FFmpeg showwaves, driven by the soundtrack",
+  "on_screen_text": "none",
+  "duration_seconds": 231.696,
+  "output": "dist/ekta-golpo-chilo-music-video.mp4",
   "probe": {
     "programs": [],
     "stream_groups": [],
@@ -24,12 +78,14 @@
         "height": 1080
       },
       {
-        "codec_name": "aac"
+        "codec_name": "aac",
+        "sample_rate": "96000",
+        "channels": 2
       }
     ],
     "format": {
-      "duration": "310.140000",
-      "size": "40078377"
+      "duration": "231.700000",
+      "size": "102097552"
     }
   }
 }
