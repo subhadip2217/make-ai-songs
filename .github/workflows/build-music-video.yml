@@ -66,7 +66,7 @@ jobs:
           if not 205 <= duration <= 225:
               raise SystemExit(f"Audio length {duration:.2f}s does not match the timed lyric file")
 
-          width, height, fps = 1920, 1080, 30
+          width, height, fps = 1920, 1080, 24
           transition = 0.9
           segment = (duration + transition * (len(images) - 1)) / len(images)
           inputs = []
@@ -140,7 +140,7 @@ jobs:
           command = [
               "ffmpeg", "-y", *inputs, "-filter_complex", ";".join(filters),
               "-map", "[vout]", "-map", "[aout]", "-t", f"{duration:.3f}",
-              "-c:v", "libx264", "-preset", "medium", "-crf", "21",
+              "-c:v", "libx264", "-preset", "veryfast", "-crf", "22",
               "-profile:v", "high", "-level", "4.1", "-pix_fmt", "yuv420p",
               "-r", str(fps), "-c:a", "aac", "-b:a", "192k",
               "-movflags", "+faststart", str(output)
