@@ -1,4 +1,4 @@
-name: Build Bengali story music video
+name: Build Bengali story music video (corrected audio visualizer)
 
 on:
   push:
