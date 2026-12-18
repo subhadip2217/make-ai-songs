@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Build a chronological 1080p Bengali story video with an audio-reactive waveform."""
+"""Build a lyric-timed 1080p Bengali story video with an audio-reactive waveform."""
 import json
 import pathlib
 import subprocess
@@ -8,19 +8,26 @@ ROOT = pathlib.Path(".")
 DIST = ROOT / "dist"
 DIST.mkdir(exist_ok=True)
 
-# Always use the audio file explicitly named for this story.
 audio = ROOT / "যে আলোটা জ্বলে থাকে.mp3"
 if not audio.is_file():
     raise SystemExit(f"Missing story soundtrack: {audio}")
 
-# Story order follows the lyrics:
-# waiting home -> farewell -> train -> city -> mother waiting -> parents aging
-# -> son sees the home again -> return -> reunion -> meal together.
-image_names = [
-    "01.webp", "02.webp", "03.webp", "04.webp", "05.webp",
-    "09.webp", "10.webp", "06.webp", "07.webp", "08.webp"
+# These image placements follow the actual lyric moments in the first generated take.
+# Times are scaled to the MP3's measured duration to absorb tiny encoder differences.
+REFERENCE_DURATION = 239.96
+scenes = [
+    ("01.webp", "The old home and its light during the spoken story", 0.0, 39.0),
+    ("02.webp", "The son leaves home; the farewell at the doorway", 39.0, 64.0),
+    ("03.webp", "The train journey and the promise to return", 64.0, 75.0),
+    ("05.webp", "The mother waiting at home during the first chorus", 75.0, 101.0),
+    ("04.webp", "The crowded city and the call from home", 101.0, 132.0),
+    ("09.webp", "The parents growing older while he stays away", 132.0, 150.0),
+    ("10.webp", "He looks back toward home through the rain", 150.0, 170.0),
+    ("06.webp", "He returns along the familiar road", 170.0, 180.0),
+    ("07.webp", "The emotional reunion at the doorway", 180.0, 192.0),
+    ("08.webp", "His mother serves him a meal; the story comes home", 192.0, 239.96),
 ]
-images = [ROOT / name for name in image_names]
+images = [ROOT / scene[0] for scene in scenes]
 missing = [str(p) for p in images if not p.is_file()]
 if missing:
     raise SystemExit("Missing story images: " + ", ".join(missing))
@@ -39,16 +46,16 @@ duration = float(audio_probe["format"]["duration"])
 if duration <= 30:
     raise SystemExit(f"Audio duration is unexpectedly short: {duration:.2f}s")
 
+scale_time = duration / REFERENCE_DURATION
+visible_durations = [
+    max(0.25, (end - start) * scale_time)
+    for _, _, start, end in scenes
+]
+# Reconcile floating-point / source-duration rounding on the final scene.
+visible_durations[-1] += duration - sum(visible_durations)
+
 WIDTH, HEIGHT, FPS = 1920, 1080, 30
 TRANSITION = 1.25
-
-# Time shares are mapped to the song's story arc, not shuffled.
-# Opening/ departure / train / city / waiting / family aging / return / reunion / home.
-weights = [9, 10, 9, 10, 13, 10, 9, 9, 10, 11]
-weight_total = sum(weights)
-visible_durations = [duration * w / weight_total for w in weights]
-
-# Give all but the last still one extra transition-length; xfade consumes it.
 inputs = []
 for i, image in enumerate(images):
     input_duration = visible_durations[i] + (TRANSITION if i < len(images) - 1 else 0)
@@ -61,12 +68,8 @@ inputs += ["-i", str(audio)]
 
 filters = []
 for i in range(len(images)):
-    # A slow, alternating Ken Burns move keeps each still cinematic and readable.
-    zoom = (
-        "min(1+on*0.00018,1.065)"
-        if i % 2 == 0
-        else "max(1.0,1.065-on*0.00018)"
-    )
+    # Subtle alternating zooms; no random cuts or text overlays.
+    zoom = "min(1+on*0.00018,1.065)" if i % 2 == 0 else "max(1.0,1.065-on*0.00018)"
     filters.append(
         f"[{i}:v]scale={WIDTH}:{HEIGHT}:force_original_aspect_ratio=increase,"
         f"crop={WIDTH}:{HEIGHT},"
@@ -93,7 +96,7 @@ filters.append(
     f"fade=t=out:st={fade_out_start:.3f}:d=1.8[base]"
 )
 
-# Split soundtrack: one copy is heard, the other drives the visible waveform.
+# Split the exact soundtrack: one copy is heard, the other drives the waveform.
 filters.append(f"[{audio_index}:a]asplit=2[audible][visual_audio]")
 filters.append(
     "[visual_audio]showwaves=s=1500x150:mode=p2p:rate=30:colors=0xBDEEFF,"
@@ -119,30 +122,17 @@ command = [
     "-r", str(FPS), "-c:a", "aac", "-b:a", "192k",
     "-movflags", "+faststart", str(output)
 ]
-
 print("Audio source:", audio)
 print("Audio duration:", round(duration, 3))
-print("Story image order:", image_names)
+print("Lyric-timed story order:", [p.name for p in images])
 subprocess.run(command, check=True)
 
 report = probe_json(output)
 timeline = []
 cursor = 0.0
-scene_names = [
-    "The home and its waiting light",
-    "The son leaves home",
-    "The train journey",
-    "The crowded city and phone call",
-    "Mother waiting at home",
-    "The parents growing older",
-    "The son sees the home through the rain",
-    "The return to the old house",
-    "The reunion at the doorway",
-    "The meal and return to family"
-]
-for image, scene, visible in zip(images, scene_names, visible_durations):
+for (name, scene, _start, _end), visible in zip(scenes, visible_durations):
     timeline.append({
-        "image": image.name,
+        "image": name,
         "scene": scene,
         "start_seconds": round(cursor, 3),
         "end_seconds": round(cursor + visible, 3)
@@ -151,7 +141,8 @@ for image, scene, visible in zip(images, scene_names, visible_durations):
 
 (DIST / "video-info.json").write_text(json.dumps({
     "source_audio": audio.name,
-    "source_images": image_names,
+    "source_images": [p.name for p in images],
+    "lyric_reference_duration": REFERENCE_DURATION,
     "image_timeline": timeline,
     "visualizer": "FFmpeg showwaves, driven by the soundtrack",
     "on_screen_text": "none",
